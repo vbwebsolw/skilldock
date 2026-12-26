@@ -1,19 +1,20 @@
 # Roadmap
 
-## Foundation (current)
+## Foundation
 - [x] Rust workspace and core domain types
 - [x] CLI diagnostic shell
 - [x] Security and architecture boundaries
 - [ ] CI verification on Windows, macOS, and Linux
 
-## Milestone 2 — Agent discovery
-- [ ] Verify current official skill locations and formats for each supported agent
-- [ ] Implement read-only discovery adapters
-- [ ] Add fixture-based tests for all operating systems
+## Milestone 2 — Agent discovery (implementation in progress)
+- [x] Verify current official skill locations and formats for each supported agent
+- [x] Implement initial read-only discovery engine and CLI command
+- [ ] Expand fixture-based tests for all agents and operating systems
+- [ ] Review path handling, precedence, and duplicate reporting before marking complete
 
 ## Milestone 3 — Import and validation
 - [ ] Directory and archive import
-- [ ] Metadata parsing and validation
+- [ ] Full metadata parsing and validation
 - [ ] Archive bomb, traversal, and symlink defenses
 
 ## Milestone 4 — Safe installation
