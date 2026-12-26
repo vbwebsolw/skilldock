@@ -24,8 +24,11 @@ fn print_help() {
 }
 
 fn run_discover(args: &[String]) -> Result<(), String> {
-    let agent_name = args.first().ok_or_else(|| "discover requires an agent identifier".to_string())?;
-    let agent = AgentId::from_str(agent_name).ok_or_else(|| format!("unsupported agent: {agent_name}"))?;
+    let agent_name = args
+        .first()
+        .ok_or_else(|| "discover requires an agent identifier".to_string())?;
+    let agent =
+        AgentId::from_str(agent_name).ok_or_else(|| format!("unsupported agent: {agent_name}"))?;
     let mut scope = InstallScope::User;
     let mut project_root: Option<PathBuf> = None;
     let mut index = 1;
@@ -55,9 +58,17 @@ fn run_discover(args: &[String]) -> Result<(), String> {
         return Err("project scope requires --project-root PATH".into());
     }
 
-    let report = discover(agent, scope, project_root.as_deref()).map_err(|error| error.to_string())?;
+    let report =
+        discover(agent, scope, project_root.as_deref()).map_err(|error| error.to_string())?;
     println!("Agent: {}", agent.as_str());
-    println!("Scope: {}", if scope == InstallScope::User { "user" } else { "project" });
+    println!(
+        "Scope: {}",
+        if scope == InstallScope::User {
+            "user"
+        } else {
+            "project"
+        }
+    );
     println!("Roots checked: {}", report.roots_checked.len());
     for root in &report.roots_checked {
         println!("  root: {}", root.display());
@@ -84,7 +95,9 @@ fn run_discover(args: &[String]) -> Result<(), String> {
 }
 
 fn run_inspect(args: &[String]) -> Result<(), String> {
-    let path = args.first().ok_or_else(|| "inspect requires a skill directory path".to_string())?;
+    let path = args
+        .first()
+        .ok_or_else(|| "inspect requires a skill directory path".to_string())?;
     if args.len() != 1 {
         return Err("inspect accepts exactly one skill directory path".into());
     }
@@ -100,7 +113,13 @@ fn run_inspect(args: &[String]) -> Result<(), String> {
             FindingSeverity::High => "HIGH",
             FindingSeverity::Medium => "MEDIUM",
         };
-        println!("  [{severity}] {}:{} — {} ({})", finding.path.display(), finding.line, finding.message, finding.rule);
+        println!(
+            "  [{severity}] {}:{} — {} ({})",
+            finding.path.display(),
+            finding.line,
+            finding.message,
+            finding.rule
+        );
     }
     if !report.scan.warnings.is_empty() {
         println!("Warnings: {}", report.scan.warnings.len());
@@ -124,7 +143,9 @@ fn main() {
             for agent in AgentId::ALL {
                 println!("  - {}", agent.as_str());
             }
-            println!("Read-only discovery, manifest validation, and static scanning are available.");
+            println!(
+                "Read-only discovery, manifest validation, and static scanning are available."
+            );
             println!("Import installation and desktop application are not implemented yet.");
         }
         "discover" => {
