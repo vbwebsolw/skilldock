@@ -61,8 +61,12 @@ fn run_discover(args: &[String]) -> Result<(), String> {
     let report = discover(agent, scope, project_root.as_deref())
         .map_err(|error| error.to_string())?;
 
+    let scope_label = match scope {
+        InstallScope::User => "user",
+        InstallScope::Project => "project",
+    };
     println!("Agent: {}", agent.as_str());
-    println!("Scope: {:?}", scope).to_lowercase();
+    println!("Scope: {scope_label}");
     println!("Roots checked: {}", report.roots_checked.len());
     for root in &report.roots_checked {
         println!("  root: {}", root.display());
