@@ -1,0 +1,28 @@
+name: Rust formatting artifact
+
+on:
+  push:
+    branches:
+      - milestone-3-import-security
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format Rust workspace
+        run: cargo fmt --all
+      - name: Upload formatted Rust sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: skilldock-rustfmt-sources
+          path: |
+            apps/cli/src/
+            crates/skilldock-core/src/
+          if-no-files-found: error
