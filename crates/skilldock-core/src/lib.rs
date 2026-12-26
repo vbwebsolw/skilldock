@@ -3,6 +3,10 @@
 //! Imported skill content is untrusted. This crate deliberately provides no
 //! API for executing scripts or commands found inside skill packages.
 
+pub mod discovery;
+
+pub use discovery::{discover, DiscoveredSkill, DiscoveryReport, DiscoveryWarning};
+
 use std::path::PathBuf;
 use thiserror::Error;
 
@@ -33,9 +37,20 @@ impl AgentId {
             Self::OpenCode => "opencode",
         }
     }
+
+    pub fn from_str(value: &str) -> Option<Self> {
+        match value {
+            "claude" | "claude-code" => Some(Self::ClaudeCode),
+            "codex" => Some(Self::Codex),
+            "gemini" | "gemini-cli" => Some(Self::GeminiCli),
+            "cursor" => Some(Self::Cursor),
+            "opencode" | "open-code" => Some(Self::OpenCode),
+            _ => None,
+        }
+    }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InstallScope {
     User,
     Project,
@@ -77,8 +92,11 @@ pub enum SkillDockError {
 /// actual writes belong to a separately reviewed installation engine.
 pub trait AgentAdapter: Send + Sync {
     fn agent_id(&self) -> AgentId;
-    fn skill_directory(&self, scope: InstallScope, project_root: Option<&std::path::Path>)
-        -> Result<PathBuf, SkillDockError>;
+    fn skill_directory(
+        &self,
+        scope: InstallScope,
+        project_root: Option<&std::path::Path>,
+    ) -> Result<PathBuf, SkillDockError>;
     fn plan_install(
         &self,
         source: SkillSource,
@@ -97,6 +115,13 @@ mod tests {
         assert_eq!(ids.len(), 5);
         for (index, id) in ids.iter().enumerate() {
             assert!(!ids[..index].contains(id));
+        }
+    }
+
+    #[test]
+    fn agent_names_parse_without_ambiguity() {
+        for agent in AgentId::ALL {
+            assert_eq!(AgentId::from_str(agent.as_str()), Some(agent));
         }
     }
 
