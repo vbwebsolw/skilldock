@@ -3,8 +3,7 @@
 use crate::{AgentId, InstallScope, SkillDockError, SkillMetadata};
 use std::{
     collections::HashSet,
-    env,
-    fs,
+    env, fs,
     path::{Path, PathBuf},
 };
 
@@ -19,7 +18,6 @@ pub struct DiscoveredSkill {
     pub skill_dir: PathBuf,
     pub manifest_path: PathBuf,
     pub metadata: SkillMetadata,
-    pub legacy_markdown: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,7 +37,6 @@ pub struct DiscoveryReport {
 struct SearchRoot {
     path: PathBuf,
     max_depth: usize,
-    opencode_markdown: bool,
 }
 
 /// Discover skills for one agent and one scope. This operation is read-only.
@@ -50,6 +47,7 @@ pub fn discover(
 ) -> Result<DiscoveryReport, SkillDockError> {
     let roots = search_roots(agent, scope, project_root)?;
     let mut report = DiscoveryReport::default();
+    let mut seen_roots = HashSet::new();
     let mut seen_manifests = HashSet::new();
 
     for root in roots {
@@ -72,7 +70,7 @@ pub fn discover(
             }
         };
 
-        if !seen_manifests.insert(canonical_root.clone()) {
+        if !seen_roots.insert(canonical_root.clone()) {
             continue;
         }
         report.roots_checked.push(canonical_root.clone());
@@ -121,39 +119,38 @@ fn search_roots(
         }
     };
 
-    let candidates: Vec<(&str, usize, bool)> = match (agent, scope) {
-        (AgentId::ClaudeCode, _) => vec![(".claude/skills", 1, false)],
-        (AgentId::Codex, _) => vec![(".agents/skills", 2, false)],
-        (AgentId::GeminiCli, _) => {
-            vec![(".gemini/skills", 1, false), (".agents/skills", 1, false)]
-        }
-        (AgentId::Cursor, _) => vec![
-            (".cursor/skills", 8, false),
-            (".agents/skills", 8, false),
-            (".claude/skills", 8, false),
-            (".codex/skills", 8, false),
+    let candidates: &[&str] = match agent {
+        AgentId::ClaudeCode => &[".claude/skills"],
+        AgentId::Codex => &[".agents/skills"],
+        AgentId::GeminiCli => &[".gemini/skills", ".agents/skills"],
+        AgentId::Cursor => &[
+            ".cursor/skills",
+            ".agents/skills",
+            ".claude/skills",
+            ".codex/skills",
         ],
-        (AgentId::OpenCode, InstallScope::User) => vec![
-            (".config/opencode/skills", 6, true),
-            (".claude/skills", 6, false),
-            (".agents/skills", 6, false),
-        ],
-        (AgentId::OpenCode, InstallScope::Project) => vec![
-            (".opencode/skills", 6, true),
-            (".claude/skills", 6, false),
-            (".agents/skills", 6, false),
-        ],
+        AgentId::OpenCode => match scope {
+            InstallScope::User => &[
+                ".config/opencode/skills",
+                ".claude/skills",
+                ".agents/skills",
+            ],
+            InstallScope::Project => &[
+                ".opencode/skills",
+                ".claude/skills",
+                ".agents/skills",
+            ],
+        },
     };
 
     let mut roots = Vec::new();
     let mut unique = HashSet::new();
-    for (relative, max_depth, opencode_markdown) in candidates {
+    for relative in candidates {
         let path = base.join(relative);
         if unique.insert(path.clone()) {
             roots.push(SearchRoot {
                 path,
-                max_depth,
-                opencode_markdown,
+                max_depth: 1,
             });
         }
     }
@@ -219,16 +216,7 @@ fn scan_root(
                 }
                 continue;
             }
-            if !file_type.is_file() {
-                continue;
-            }
-
-            let file_name = entry.file_name();
-            let is_skill_manifest = file_name == "SKILL.md";
-            let is_opencode_markdown = root.opencode_markdown
-                && depth == 0
-                && path.extension().is_some_and(|extension| extension == "md");
-            if !is_skill_manifest && !is_opencode_markdown {
+            if !file_type.is_file() || entry.file_name() != "SKILL.md" {
                 continue;
             }
 
@@ -240,7 +228,7 @@ fn scan_root(
                 continue;
             }
 
-            let metadata = match read_metadata(&canonical_manifest, &path, is_opencode_markdown) {
+            let metadata = match read_metadata(&canonical_manifest) {
                 Ok(metadata) => metadata,
                 Err(message) => {
                     report.warnings.push(DiscoveryWarning {
@@ -262,17 +250,12 @@ fn scan_root(
                 skill_dir,
                 manifest_path: canonical_manifest,
                 metadata,
-                legacy_markdown: is_opencode_markdown,
             });
         }
     }
 }
 
-fn read_metadata(
-    manifest: &Path,
-    original_path: &Path,
-    legacy_markdown: bool,
-) -> Result<SkillMetadata, String> {
+fn read_metadata(manifest: &Path) -> Result<SkillMetadata, String> {
     let file_metadata = fs::symlink_metadata(manifest)
         .map_err(|error| format!("Cannot inspect manifest: {error}"))?;
     if !file_metadata.file_type().is_file() || file_metadata.file_type().is_symlink() {
@@ -287,17 +270,15 @@ fn read_metadata(
     let content = fs::read_to_string(manifest)
         .map_err(|error| format!("Manifest is not readable UTF-8 text: {error}"))?;
     let (name, description) = parse_frontmatter(&content);
-    let fallback = if legacy_markdown {
-        original_path.file_stem()
-    } else {
-        original_path.parent().and_then(Path::file_name)
-    }
-    .and_then(|value| value.to_str())
-    .unwrap_or("unnamed-skill");
-
+    let fallback = manifest
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(|value| value.to_str())
+        .unwrap_or("unnamed-skill");
     let name = name
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| fallback.into());
+
     Ok(SkillMetadata {
         name: name.trim().to_string(),
         description: description.filter(|value| !value.trim().is_empty()),
@@ -319,7 +300,11 @@ fn parse_frontmatter(content: &str) -> (Option<String>, Option<String>) {
             break;
         }
         if let Some((key, value)) = trimmed.split_once(':') {
-            let value = value.trim().trim_matches('"').trim_matches('\'').to_string();
+            let value = value
+                .trim()
+                .trim_matches('"')
+                .trim_matches('\'')
+                .to_string();
             match key.trim() {
                 "name" if !value.is_empty() => name = Some(value),
                 "description" if !value.is_empty() => description = Some(value),
@@ -348,16 +333,16 @@ mod tests {
 
     #[test]
     fn ignores_body_without_frontmatter() {
-        assert_eq!(parse_frontmatter("# A skill\nname: not-metadata"), (None, None));
+        assert_eq!(
+            parse_frontmatter("# A skill\nname: not-metadata"),
+            (None, None)
+        );
     }
 
     #[test]
     fn discovery_finds_manifest_without_running_scripts() {
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        let root = env::temp_dir().join(format!(
-            "skilldock-discovery-{}-{id}",
-            std::process::id()
-        ));
+        let root = env::temp_dir().join(format!("skilldock-discovery-{}-{id}", std::process::id()));
         let skill_dir = root.join(".claude/skills/example");
         fs::create_dir_all(&skill_dir).unwrap();
         fs::write(
@@ -370,7 +355,10 @@ mod tests {
         let report = discover(AgentId::ClaudeCode, InstallScope::Project, Some(&root)).unwrap();
         assert_eq!(report.skills.len(), 1);
         assert_eq!(report.skills[0].metadata.name, "example");
-        assert_eq!(report.skills[0].metadata.description.as_deref(), Some("Test skill"));
+        assert_eq!(
+            report.skills[0].metadata.description.as_deref(),
+            Some("Test skill")
+        );
         assert!(report.skills[0].manifest_path.ends_with("SKILL.md"));
 
         fs::remove_dir_all(root).unwrap();
