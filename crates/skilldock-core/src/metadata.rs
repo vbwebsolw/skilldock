@@ -1,7 +1,11 @@
 //! Bounded, non-executing Agent Skill manifest parsing and validation.
 
 use serde::Deserialize;
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+};
 use thiserror::Error;
 
 pub const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
@@ -52,7 +56,9 @@ struct RawManifest {
 pub fn validate_manifest(path: &Path) -> Result<ValidatedManifest, ManifestError> {
     let metadata = fs::symlink_metadata(path)?;
     if metadata.file_type().is_symlink() || !metadata.file_type().is_file() {
-        return Err(ManifestError::InvalidYaml("manifest must be a regular, non-symlink file".into()));
+        return Err(ManifestError::InvalidYaml(
+            "manifest must be a regular, non-symlink file".into(),
+        ));
     }
     if metadata.len() > MAX_MANIFEST_BYTES {
         return Err(ManifestError::TooLarge);
@@ -96,14 +102,18 @@ pub fn validate_manifest(path: &Path) -> Result<ValidatedManifest, ManifestError
     // Touch the optional extension map deliberately: arbitrary YAML values are
     // parsed as inert data and never interpreted as instructions.
     let _metadata = raw.metadata;
-    let name = raw.name.ok_or_else(|| ManifestError::InvalidName("field is required".into()))?;
-    let description = raw.description.ok_or_else(|| {
-        ManifestError::InvalidDescription("field is required".into())
-    })?;
+    let name = raw
+        .name
+        .ok_or_else(|| ManifestError::InvalidName("field is required".into()))?;
+    let description = raw
+        .description
+        .ok_or_else(|| ManifestError::InvalidDescription("field is required".into()))?;
 
     if name.is_empty()
         || name.len() > 64
-        || !name.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        || !name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
         || name.starts_with('-')
         || name.ends_with('-')
         || name.contains("--")
@@ -140,7 +150,8 @@ mod tests {
 
     fn temp_manifest(content: &str) -> PathBuf {
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!("skilldock-manifest-{}-{id}.md", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("skilldock-manifest-{}-{id}.md", std::process::id()));
         fs::write(&path, content).unwrap();
         path
     }
@@ -159,21 +170,30 @@ mod tests {
     #[test]
     fn rejects_invalid_name() {
         let path = temp_manifest("---\nname: Bad_Name\ndescription: Invalid name test\n---\n");
-        assert!(matches!(validate_manifest(&path), Err(ManifestError::InvalidName(_))));
+        assert!(matches!(
+            validate_manifest(&path),
+            Err(ManifestError::InvalidName(_))
+        ));
         fs::remove_file(path).unwrap();
     }
 
     #[test]
     fn rejects_missing_closing_delimiter() {
         let path = temp_manifest("---\nname: valid-name\ndescription: Missing close\n");
-        assert!(matches!(validate_manifest(&path), Err(ManifestError::UnterminatedFrontmatter)));
+        assert!(matches!(
+            validate_manifest(&path),
+            Err(ManifestError::UnterminatedFrontmatter)
+        ));
         fs::remove_file(path).unwrap();
     }
 
     #[test]
     fn rejects_missing_description() {
         let path = temp_manifest("---\nname: valid-name\n---\n");
-        assert!(matches!(validate_manifest(&path), Err(ManifestError::InvalidDescription(_))));
+        assert!(matches!(
+            validate_manifest(&path),
+            Err(ManifestError::InvalidDescription(_))
+        ));
         fs::remove_file(path).unwrap();
     }
 }
