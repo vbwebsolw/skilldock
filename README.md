@@ -14,19 +14,33 @@ SkillDock is an open-source, local-first workspace for discovering, organizing, 
 
 ## Current implementation
 
-The Rust core includes an initial read-only discovery engine for user and project skill directories, with a CLI command:
+The Rust core provides read-only discovery, manifest validation, and static inspection.
+
+Discover skills in an agent's user directories:
 
 ```bash
-# Discover skills in the current user's agent directories
 cargo run -p skilldock-cli -- discover claude-code
+```
 
-# Discover project skills (the project root must be explicit)
+Discover project skills (the project root must be explicit):
+
+```bash
 cargo run -p skilldock-cli -- discover cursor --scope project --project-root .
 ```
 
-Supported identifiers: `claude-code`, `codex`, `gemini-cli`, `cursor`, and `opencode`.
+Validate and scan a local skill directory:
 
-Discovery reads bounded `SKILL.md` manifest metadata only. It does not execute scripts, invoke agent runtimes, install skills, or modify agent directories. The initial front-matter reader handles simple single-line `name` and `description` values; full format validation is a later milestone. The current project scan checks the supplied project root only; Codex ancestor traversal and agent precedence resolution remain future work.
+```bash
+cargo run -p skilldock-cli -- inspect ./path/to/my-skill
+```
+
+The inspected directory must contain a `SKILL.md` file with YAML frontmatter containing `name` and `description`. Skill names are validated as 1–64 lowercase letters, digits, and single hyphens; descriptions are limited to 1,024 printable characters. Optional `license`, `compatibility`, and `allowed-tools` fields are accepted.
+
+The static scanner inspects bounded UTF-8 text files and reports heuristic findings such as remote-download-to-shell pipelines, destructive deletion commands, dynamic execution primitives, process spawning, and credential references. Findings are advisory and may include false positives or miss novel threats; they are not a security certification.
+
+Supported agent identifiers: `claude-code`, `codex`, `gemini-cli`, `cursor`, and `opencode`.
+
+Discovery and inspection never execute skill scripts, invoke agent runtimes, install skills, or modify agent directories. Directory import/copy, archive extraction, installation, and agent precedence resolution are not implemented yet. The current project scan checks the supplied project root only; Codex ancestor traversal remains future work.
 
 ## Design principles
 
@@ -39,11 +53,11 @@ Discovery reads bounded `SKILL.md` manifest metadata only. It does not execute s
 
 ## Repository status
 
-The initial foundation and first read-only discovery implementation are published. Importers, complete metadata validation, the installation engine, static security scanner, persistence layer, desktop application, and verified cross-platform CI are not yet complete. See [the roadmap](docs/ROADMAP.md).
+The Rust foundation, initial agent discovery, bounded manifest validation, and static text scanner are implemented. Archive import, installation, persistence, desktop UI, and comprehensive cross-platform fixture coverage remain future work. See [the roadmap](docs/ROADMAP.md).
 
 ## Workspace
 
-- `crates/skilldock-core` — shared domain types and discovery engine.
+- `crates/skilldock-core` — domain types, discovery, validation, and scanning.
 - `apps/cli` — command-line entry point.
 - `docs/` — architecture, security, and development notes.
 
