@@ -1,0 +1,12 @@
+[package]
+name = "skilldock-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "skilldock"
+path = "src/main.rs"
+
+[dependencies]
+skilldock-core = { path = "../../crates/skilldock-core" }
