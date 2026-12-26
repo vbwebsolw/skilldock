@@ -4,8 +4,14 @@
 //! API for executing scripts or commands found inside skill packages.
 
 pub mod discovery;
+pub mod inspection;
+pub mod metadata;
+pub mod scanner;
 
 pub use discovery::{discover, DiscoveredSkill, DiscoveryReport, DiscoveryWarning};
+pub use inspection::{inspect_skill, InspectionError, SkillInspection};
+pub use metadata::{validate_manifest, ManifestError, ValidatedManifest};
+pub use scanner::{scan_skill_directory, FindingSeverity, ScanReport, SecurityFinding};
 
 use std::path::PathBuf;
 use thiserror::Error;
