@@ -14,7 +14,7 @@ SkillDock is an open-source, local-first workspace for discovering, organizing, 
 
 ## Current implementation
 
-The Rust core now includes an initial read-only discovery engine for user and project skill directories, with a CLI command:
+The Rust core includes an initial read-only discovery engine for user and project skill directories, with a CLI command:
 
 ```bash
 # Discover skills in the current user's agent directories
@@ -26,7 +26,7 @@ cargo run -p skilldock-cli -- discover cursor --scope project --project-root .
 
 Supported identifiers: `claude-code`, `codex`, `gemini-cli`, `cursor`, and `opencode`.
 
-Discovery reads bounded manifest metadata only. It does not execute scripts, invoke agent runtimes, install skills, or modify agent directories. The initial front-matter reader handles simple single-line `name` and `description` values; full format validation is a later milestone.
+Discovery reads bounded `SKILL.md` manifest metadata only. It does not execute scripts, invoke agent runtimes, install skills, or modify agent directories. The initial front-matter reader handles simple single-line `name` and `description` values; full format validation is a later milestone. The current project scan checks the supplied project root only; Codex ancestor traversal and agent precedence resolution remain future work.
 
 ## Design principles
 
@@ -39,7 +39,7 @@ Discovery reads bounded manifest metadata only. It does not execute scripts, inv
 
 ## Repository status
 
-The initial foundation and first read-only discovery implementation are published. Importers, complete metadata validation, the installation engine, static security scanner, persistence layer, desktop application, and cross-platform CI are not yet implemented. See [the roadmap](docs/ROADMAP.md).
+The initial foundation and first read-only discovery implementation are published. Importers, complete metadata validation, the installation engine, static security scanner, persistence layer, desktop application, and verified cross-platform CI are not yet complete. See [the roadmap](docs/ROADMAP.md).
 
 ## Workspace
 
