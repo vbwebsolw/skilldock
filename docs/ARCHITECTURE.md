@@ -6,17 +6,17 @@ SkillDock is organized around a shared domain core and agent-specific discovery 
 
 The core exposes a read-only `discover(agent, scope, project_root)` operation and returns a `DiscoveryReport` containing discovered skills, checked roots, and non-fatal warnings.
 
-Initial locations:
+Initial locations checked:
 
 | Agent | User scope | Project scope |
 |---|---|---|
 | Claude Code | `~/.claude/skills` | `.claude/skills` |
 | Codex | `~/.agents/skills` | `.agents/skills` |
 | Gemini CLI | `~/.gemini/skills`, `~/.agents/skills` | `.gemini/skills`, `.agents/skills` |
-| Cursor | `~/.cursor/skills`, `~/.agents/skills`, Claude/Codex compatibility paths | `.cursor/skills`, `.agents/skills`, Claude/Codex compatibility paths |
-| OpenCode | `~/.config/opencode/skills`, Claude/Agent Skills compatibility paths | `.opencode/skills`, Claude/Agent Skills compatibility paths |
+| Cursor | `~/.cursor/skills`, `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills` | `.cursor/skills`, `.agents/skills`, `.claude/skills`, `.codex/skills` |
+| OpenCode | `~/.config/opencode/skills`, `~/.claude/skills`, `~/.agents/skills` | `.opencode/skills`, `.claude/skills`, `.agents/skills` |
 
-Discovery depth is bounded per adapter. OpenCode's root-level Markdown skill form is recognized in addition to directory-based `SKILL.md` manifests. Directory-level precedence and duplicate conflict resolution are not yet presented as a final effective-skill view; discovery currently reports the physical sources it finds.
+The current implementation scans one directory level below each skills root for a regular `SKILL.md` manifest. Codex's full project ancestor traversal, managed/admin paths, plugin-provided skills, and agent-specific precedence rules are not implemented yet. Discovery reports physical sources; it does not yet resolve an agent's final effective skill set.
 
 ## Planned layers
 
@@ -30,7 +30,7 @@ Discovery depth is bounded per adapter. OpenCode's root-level Markdown skill for
 
 - Discovery is read-only and never invokes a shell, interpreter, package manager, or agent runtime.
 - Only regular manifest files are read; manifest size is capped at 64 KiB.
-- Directory traversal is bounded by depth and a 5,000-entry per-root limit.
+- Directory traversal is bounded to one child-directory level and a 5,000-entry per-root limit.
 - Symlink entries are skipped; canonical manifest paths must remain under the canonical skills root.
 - Front matter is read using a small plain-text scalar parser, not a general YAML deserializer.
 - Skill body text and neighboring scripts are not executed or interpreted by discovery.
