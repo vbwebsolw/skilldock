@@ -138,11 +138,7 @@ fn search_roots(
                 ".claude/skills",
                 ".agents/skills",
             ],
-            InstallScope::Project => &[
-                ".opencode/skills",
-                ".claude/skills",
-                ".agents/skills",
-            ],
+            InstallScope::Project => &[".opencode/skills", ".claude/skills", ".agents/skills"],
         },
     };
 
@@ -151,10 +147,7 @@ fn search_roots(
     for relative in candidates {
         let path = base.join(relative);
         if unique.insert(path.clone()) {
-            roots.push(SearchRoot {
-                path,
-                max_depth: 1,
-            });
+            roots.push(SearchRoot { path, max_depth: 1 });
         }
     }
     Ok(roots)
