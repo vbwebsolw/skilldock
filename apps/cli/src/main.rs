@@ -26,8 +26,8 @@ fn run_discover(args: &[String]) -> Result<(), String> {
     let agent_name = args
         .first()
         .ok_or_else(|| "discover requires an agent identifier".to_string())?;
-    let agent = AgentId::from_str(agent_name)
-        .ok_or_else(|| format!("unsupported agent: {agent_name}"))?;
+    let agent =
+        AgentId::from_str(agent_name).ok_or_else(|| format!("unsupported agent: {agent_name}"))?;
 
     let mut scope = InstallScope::User;
     let mut project_root: Option<PathBuf> = None;
@@ -58,13 +58,13 @@ fn run_discover(args: &[String]) -> Result<(), String> {
         return Err("project scope requires --project-root PATH".into());
     }
 
-    let report = discover(agent, scope, project_root.as_deref())
-        .map_err(|error| error.to_string())?;
-
+    let report =
+        discover(agent, scope, project_root.as_deref()).map_err(|error| error.to_string())?;
     let scope_label = match scope {
         InstallScope::User => "user",
         InstallScope::Project => "project",
     };
+
     println!("Agent: {}", agent.as_str());
     println!("Scope: {scope_label}");
     println!("Roots checked: {}", report.roots_checked.len());
@@ -80,9 +80,6 @@ fn run_discover(args: &[String]) -> Result<(), String> {
             println!("  description: {description}");
         }
         println!("  path: {}", skill.manifest_path.display());
-        if skill.legacy_markdown {
-            println!("  format: OpenCode root-level Markdown");
-        }
     }
 
     if !report.warnings.is_empty() {
