@@ -1,7 +1,4 @@
 //! Read-only discovery of Agent Skills directories.
-//!
-//! Discovery never executes skill scripts and never follows symlinks while
-//! walking a skills directory. It reads only bounded SKILL.md front matter.
 
 use crate::{AgentId, InstallScope, SkillDockError, SkillMetadata};
 use std::{
@@ -22,7 +19,6 @@ pub struct DiscoveredSkill {
     pub skill_dir: PathBuf,
     pub manifest_path: PathBuf,
     pub metadata: SkillMetadata,
-    /// True for OpenCode's supported root-level *.md skill format.
     pub legacy_markdown: bool,
 }
 
@@ -113,9 +109,7 @@ fn search_roots(
         })?,
         InstallScope::Project => {
             let path = project_root.ok_or_else(|| {
-                SkillDockError::UnsafePath(
-                    "project scope requires an explicit project root".into(),
-                )
+                SkillDockError::UnsafePath("project scope requires an explicit project root".into())
             })?;
             let canonical = fs::canonicalize(path)?;
             if !canonical.is_dir() {
@@ -214,7 +208,6 @@ fn scan_root(
                 Ok(kind) => kind,
                 Err(_) => continue,
             };
-            // Do not recurse into symlinked directories or read symlinked manifests.
             if file_type.is_symlink() {
                 continue;
             }
@@ -302,15 +295,16 @@ fn read_metadata(
     .and_then(|value| value.to_str())
     .unwrap_or("unnamed-skill");
 
-    let name = name.filter(|value| !value.trim().is_empty()).unwrap_or_else(|| fallback.into());
+    let name = name
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| fallback.into());
     Ok(SkillMetadata {
         name: name.trim().to_string(),
         description: description.filter(|value| !value.trim().is_empty()),
     })
 }
 
-/// A deliberately small front-matter reader: metadata is treated as plain text,
-/// not deserialized into executable or dynamically typed YAML structures.
+/// Parse only simple front-matter scalars; never deserialize arbitrary YAML.
 fn parse_frontmatter(content: &str) -> (Option<String>, Option<String>) {
     let mut lines = content.lines();
     if lines.next().map(str::trim) != Some("---") {
@@ -325,7 +319,7 @@ fn parse_frontmatter(content: &str) -> (Option<String>, Option<String>) {
             break;
         }
         if let Some((key, value)) = trimmed.split_once(':') {
-            let value = value.trim().trim_matches('"').trim_matches('\\'').to_string();
+            let value = value.trim().trim_matches('"').trim_matches('\'').to_string();
             match key.trim() {
                 "name" if !value.is_empty() => name = Some(value),
                 "description" if !value.is_empty() => description = Some(value),
