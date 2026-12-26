@@ -122,7 +122,10 @@ fn search_roots(
     let candidates: &[&str] = match agent {
         AgentId::ClaudeCode => &[".claude/skills"],
         AgentId::Codex => &[".agents/skills"],
-        AgentId::GeminiCli => &[".gemini/skills", ".agents/skills"],
+        AgentId::GeminiCli => match scope {
+            InstallScope::User => &[".gemini/skills", ".agents/skills"],
+            InstallScope::Project => &[".gemini/skills", ".agents/skills"],
+        },
         AgentId::Cursor => &[
             ".cursor/skills",
             ".agents/skills",
