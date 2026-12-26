@@ -21,13 +21,13 @@ pub struct ValidatedManifest {
 pub enum ManifestError {
     #[error("manifest I/O error: {0}")]
     Io(#[from] std::io::Error),
-    #[error("manifest exceeds the {MAX_MANIFEST_BYTES}-byte limit")]
+    #[error("manifest exceeds the 65536-byte limit")]
     TooLarge,
     #[error("manifest must begin with YAML frontmatter delimiter (---)")]
     MissingFrontmatter,
     #[error("frontmatter is missing its closing delimiter")]
     UnterminatedFrontmatter,
-    #[error("frontmatter exceeds the {MAX_FRONTMATTER_BYTES}-byte limit")]
+    #[error("frontmatter exceeds the 16384-byte limit")]
     FrontmatterTooLarge,
     #[error("invalid YAML frontmatter: {0}")]
     InvalidYaml(String),
